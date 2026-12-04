@@ -1,0 +1,7 @@
+var searchData=
+[
+  ['monster_5feyes_5fheap_5freserve',['MONSTER_EYES_HEAP_RESERVE',['../_eyes___platform_8h.html#a945412439639c919340c0074693bfd9d',1,'Eyes_Platform.h']]],
+  ['monster_5feyes_5flog_5flevel',['MONSTER_EYES_LOG_LEVEL',['../_eyes___platform_8h.html#a6da71fbf510205d9f69070fc1457af32',1,'Eyes_Platform.h']]],
+  ['monster_5feyes_5fmax_5feyes',['MONSTER_EYES_MAX_EYES',['../_eyes___platform_8h.html#aa7134c2315cdde6622f406f3a12588cf',1,'Eyes_Platform.h']]],
+  ['monster_5feyes_5fmin_5ftexture_5fbudget',['MONSTER_EYES_MIN_TEXTURE_BUDGET',['../_eyes___platform_8h.html#a7fc338c2e5c21a292b41d10f56654fc9',1,'Eyes_Platform.h']]]
+];

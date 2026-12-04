@@ -1,0 +1,19 @@
+var searchData=
+[
+  ['_5fbuffers',['_buffers',['../class_eyes___stripe_display.html#a47565b06dfa89fea60931ca452598847',1,'Eyes_StripeDisplay']]],
+  ['_5fbufidx',['_bufIdx',['../class_eyes___stripe_display.html#aa742b426fa0bb4e6e5318fd1f3f63cc0',1,'Eyes_StripeDisplay']]],
+  ['_5feyesize',['_eyeSize',['../class_eyes___display.html#af8b98a1209b0ae0da4467f8504babe72',1,'Eyes_Display']]],
+  ['_5fmaxstripecols',['_maxStripeCols',['../class_eyes___stripe_display.html#a90fdad9ef6697f81e051b86d113f6dbd',1,'Eyes_StripeDisplay']]],
+  ['_5fnumeyes',['_numEyes',['../class_eyes___display.html#ac3d4f428c93a8826b09b101985dee50a',1,'Eyes_Display']]],
+  ['_5foriginx',['_originX',['../class_eyes___stripe_display.html#aa16478791fefb6554c37057c56e6de84',1,'Eyes_StripeDisplay']]],
+  ['_5foriginy',['_originY',['../class_eyes___stripe_display.html#aa474cb95326842ed9901911201f46710',1,'Eyes_StripeDisplay']]],
+  ['_5foutscale',['_outScale',['../class_eyes___stripe_display.html#a8e64092332a9ac07e7b0d500ee9e0d6c',1,'Eyes_StripeDisplay']]],
+  ['_5fpanelh',['_panelH',['../class_eyes___stripe_display.html#add3d445d16119c27a40206e3d1567784',1,'Eyes_StripeDisplay']]],
+  ['_5fpanelw',['_panelW',['../class_eyes___stripe_display.html#a212b6507c55d36cb2c328499df8636b6',1,'Eyes_StripeDisplay']]],
+  ['_5fprofile',['_profile',['../class_eyes___display.html#a4867053fdf5220311e6160fee7128ce3',1,'Eyes_Display']]],
+  ['_5fscratch',['_scratch',['../class_eyes___stripe_display.html#a14114e7e9d4fe09f829db99e76b49778',1,'Eyes_StripeDisplay']]],
+  ['_5fstride',['_stride',['../class_eyes___display.html#a593f26e9ccd5992c1874a703d30e7f94',1,'Eyes_Display']]],
+  ['_5fstripebase',['_stripeBase',['../class_eyes___stripe_display.html#a908c73954768442c6c7ecc6ec2d7e7d3',1,'Eyes_StripeDisplay']]],
+  ['_5fstripepixels',['_stripePixels',['../class_eyes___stripe_display.html#a01b51469bcda51026d8e8315051f6808',1,'Eyes_StripeDisplay']]],
+  ['_5fstripew',['_stripeW',['../class_eyes___stripe_display.html#a2af56301b5f2f9f902bed57ce4ee9963',1,'Eyes_StripeDisplay']]]
+];
