@@ -31,17 +31,21 @@ struct EyesFatLayout {
   uint8_t fatType;           ///< 12 or 16
 };
 
-/** Fixed parts of the layout. */
-#define EYES_FAT_RESERVED 1       ///< Just the boot sector
+// Fixed parts of the layout.
+#define EYES_FAT_RESERVED 1       ///< Reserved sectors: just the boot sector
 #define EYES_FAT_COPIES 2         ///< Two FATs, as every host expects
 #define EYES_FAT_ROOT_ENTRIES 512 ///< Root directory entries
+/** Sectors the root directory occupies: 32 bytes per entry. */
 #define EYES_FAT_ROOT_SECTORS (EYES_FAT_ROOT_ENTRIES * 32 / 512)
 
 // FAT12 and FAT16 are told apart ONLY by cluster count (4085 is the line).
 // Some implementations round differently near the boundary, so stay clear of
 // it by a margin rather than landing a volume that two hosts read differently.
+/** Most clusters a FAT12 layout may have, clear of the 4085 boundary. */
 #define EYES_FAT12_MAX_CLUSTERS (4085 - 16)
+/** Fewest clusters a FAT16 layout may have, clear of the 4085 boundary. */
 #define EYES_FAT16_MIN_CLUSTERS (4085 + 16)
+/** Most clusters FAT16 can address. */
 #define EYES_FAT16_MAX_CLUSTERS 65524
 
 /**
