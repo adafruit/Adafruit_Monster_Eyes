@@ -2,12 +2,11 @@
 
 Arduino library to show moving, blinking eyes on various displays. Ported from the [M4_Eyes for the MONSTER M4SK by Phil B. for Adafruit Industries](https://github.com/adafruit/Adafruit_Learning_System_Guides/tree/main/M4_Eyes)
 
-Just like with M4 Eyes, you'll load CircuitPython onto your board. Then, drag and drop your chosen [EYES artwork](https://github.com/adafruit/Adafruit_Learning_System_Guides/tree/main/M4_Eyes/eyes) to the CIRCUITPY drive.
-Load the a sketch with the Monster Eyes library, either by compiling or via UF2, onto your board. You should see the eyes blink to life. 
+Upload the sketch to your board. You'll see an EYES drive appear on your computer. Drag and drop your chosen [EYES artwork](https://github.com/adafruit/Adafruit_Learning_System_Guides/tree/main/M4_Eyes/eyes) to the EYES drive. Then, eject the EYES drive from your computer. This unmounts the drive and allows the sketch to start running. You should see the eyes blink to life. If you need to access the EYES drive again, click reset on your board and it will remount.
 
 ## MCU and Display Support with Expected Performance
 
-The following microcontrollerss have been tested:
+The following microcontrollers have been tested:
 
 * RP2040
 * RP2350
@@ -18,7 +17,9 @@ TFT support currently includes:
 * ST7789
 * GC9A01A
 
-DVI output is only available on RP2 (PicoDVI). You can also sync two boards together. Examples are available for PicoDVI and Qualia.
+DVI output is only available on RP2 (PicoDVI).
+
+You can also sync two boards together. Examples are available for PicoDVI and Qualia.
 
 Expected performance (avg):
 
