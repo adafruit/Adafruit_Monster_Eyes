@@ -812,11 +812,11 @@ private:
   bool _driveModeEnabled;  ///< Open the EYES drive when on a computer
   int _safeModePin;        ///< Unused; kept for setDriveModeEnabled()
 
-  bool _sideRight;         ///< Single-eye build reads the "right" block
-  bool _sideSet;           ///< setSide() was called, so toe in a single eye
-  uint32_t _frameMicros;   ///< micros() at the start of this frame
-  bool _selfTest;          ///< Run the panel self-test in begin()
-  bool _profile;           ///< Time transfers
+  bool _sideRight;       ///< Single-eye build reads the "right" block
+  bool _sideSet;         ///< setSide() was called, so toe in a single eye
+  uint32_t _frameMicros; ///< micros() at the start of this frame
+  bool _selfTest;        ///< Run the panel self-test in begin()
+  bool _profile;         ///< Time transfers
 
   // Profiling
   uint32_t _frames;         ///< Frames since the last frameRate()

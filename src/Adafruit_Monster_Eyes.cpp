@@ -500,7 +500,7 @@ bool Adafruit_Monster_Eyes::calcMap(void) {
             continue;
           float px = dx - xc[0];
           if ((px * px + dy2) > rx2[0])
-            continue; // Outside even the open pupil: plain iris
+            continue;           // Outside even the open pupil: plain iris
           int lo = 0, hi = 126; // Step lo is known to contain the pixel
           while (lo < hi) {
             const int mid = (lo + hi + 1) / 2;
@@ -663,10 +663,10 @@ bool Adafruit_Monster_Eyes::begin(void) {
   const uint32_t t0 = millis();
   const bool wantTexture =
       (_settings.irisFile[0] != 0) || (_settings.scleraFile[0] != 0);
-  const uint32_t afterTables =
-      wantTexture ? (uint32_t)(MONSTER_EYES_HEAP_RESERVE +
-                               MONSTER_EYES_MIN_TEXTURE_BUDGET)
-                  : 0;
+  const uint32_t afterTables = wantTexture
+                                   ? (uint32_t)(MONSTER_EYES_HEAP_RESERVE +
+                                                MONSTER_EYES_MIN_TEXTURE_BUDGET)
+                                   : 0;
 
   auto shrinkEye = [&]() {
     const int from = _settings.displaySize;
@@ -675,17 +675,15 @@ bool Adafruit_Monster_Eyes::begin(void) {
     _settings.irisRadius = 0;
     if (_settings.slitPupilRadius > 0)
       _settings.slitPupilRadius =
-          (_settings.slitPupilRadius * _settings.displaySize + from / 2) /
-          from;
+          (_settings.slitPupilRadius * _settings.displaySize + from / 2) / from;
     finalizeSettings();
   };
 
   for (;;) {
 #if defined(ARDUINO_ARCH_RP2040)
     if (_settings.displaySize > 96) {
-      const uint32_t mapR = (uint32_t)((float)_settings.eyeRadius *
-                                           (float)M_PI * _settings.coverage +
-                                       0.5f);
+      const uint32_t mapR = (uint32_t)(
+          (float)_settings.eyeRadius * (float)M_PI * _settings.coverage + 0.5f);
       const uint32_t half = (uint32_t)(_settings.displaySize / 2);
       const uint32_t need = mapR * mapR * 2 + half * half + 64;
       const uint32_t avail = eyesLargestFreeBlock();

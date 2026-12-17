@@ -32,8 +32,8 @@ struct EyesFatLayout {
 };
 
 /** Fixed parts of the layout. */
-#define EYES_FAT_RESERVED 1      ///< Just the boot sector
-#define EYES_FAT_COPIES 2        ///< Two FATs, as every host expects
+#define EYES_FAT_RESERVED 1 ///< Just the boot sector
+#define EYES_FAT_COPIES 2 ///< Two FATs, as every host expects
 #define EYES_FAT_ROOT_ENTRIES 512 ///< Root directory entries
 #define EYES_FAT_ROOT_SECTORS (EYES_FAT_ROOT_ENTRIES * 32 / 512)
 
@@ -75,10 +75,10 @@ static inline bool eyesFatLayout(uint32_t sectors, EyesFatLayout &out) {
         continue;
       const uint32_t clusters =
           (sectors - overhead - EYES_FAT_COPIES * fat) / spc;
-      const bool ok = (type == 12)
-                          ? (clusters >= 16 && clusters <= EYES_FAT12_MAX_CLUSTERS)
-                          : (clusters >= EYES_FAT16_MIN_CLUSTERS &&
-                             clusters <= EYES_FAT16_MAX_CLUSTERS);
+      const bool ok =
+          (type == 12) ? (clusters >= 16 && clusters <= EYES_FAT12_MAX_CLUSTERS)
+                       : (clusters >= EYES_FAT16_MIN_CLUSTERS &&
+                          clusters <= EYES_FAT16_MAX_CLUSTERS);
       if (ok) {
         out.totalSectors = sectors;
         out.fatSectors = fat;

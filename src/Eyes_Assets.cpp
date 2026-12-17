@@ -617,7 +617,7 @@ static bool formatDrive(void) {
 #if !EYES_HAS_DRIVE_MODE
 /** Printed wherever the advice would otherwise be "open the drive". */
 #define EYES_NO_STACK_HINT                                                     \
-  "This build has no USB drive: it needs the TinyUSB device stack. Choose "   \
+  "This build has no USB drive: it needs the TinyUSB device stack. Choose "    \
   "Tools > USB Stack > Adafruit TinyUSB (RP2040/RP2350), or Tools > USB "      \
   "Mode > USB-OTG (TinyUSB) (ESP32-S2/S3).\n"
 #endif
@@ -659,9 +659,10 @@ bool Adafruit_Monster_Eyes::storageBegin(void) {
   }
 #endif
   if (state == DRIVE_DAMAGED) {
-    EYES_ERR("The eye drive holds a filesystem this library cannot read. "
-             "Reformat it from your computer as FAT, named "
-             MONSTER_EYES_DRIVE_LABEL ".\n");
+    EYES_ERR(
+        "The eye drive holds a filesystem this library cannot read. "
+        "Reformat it from your computer as FAT, named " MONSTER_EYES_DRIVE_LABEL
+        ".\n");
   } else {
     EYES_ERR("No " MONSTER_EYES_DRIVE_LABEL " drive on this board yet.\n");
   }
@@ -759,8 +760,8 @@ bool Adafruit_Monster_Eyes::driveModeRequested(void) {
   }
   const uint32_t t0 = millis();
   if (computerAttached()) {
-    EYES_DBG("[usb] computer answered at %lu ms: opening the "
-             MONSTER_EYES_DRIVE_LABEL " drive\n",
+    EYES_DBG("[usb] computer answered at %lu ms: opening "
+             "the " MONSTER_EYES_DRIVE_LABEL " drive\n",
              (unsigned long)millis());
     return true;
   }
@@ -843,8 +844,9 @@ void Adafruit_Monster_Eyes::runDriveMode(void) {
       EYES_DBG("\n=== " MONSTER_EYES_DRIVE_LABEL " DRIVE (display off) ===\n");
       if (!haveConfig)
         EYES_DBG("No %s on the drive yet.\n", _configFile);
-      EYES_DBG("Copy config.eye and the folder it uses to the top of the "
-               MONSTER_EYES_DRIVE_LABEL " drive, then EJECT the drive to "
+      EYES_DBG("Copy config.eye and the folder it uses to the top of "
+               "the " MONSTER_EYES_DRIVE_LABEL
+               " drive, then EJECT the drive to "
                "show the eye.\n");
     }
 
