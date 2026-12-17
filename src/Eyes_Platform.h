@@ -28,6 +28,16 @@
 #define MONSTER_EYES_HEAP_RESERVE 10000
 #endif
 
+/**
+ * How long begin() waits for a computer to answer on USB, in ms after
+ * power-up, before deciding there is none and showing the eye. A computer
+ * normally answers well inside a second; a battery or wall adapter never
+ * does, so on those the eye appears this long after power-up.
+ */
+#ifndef MONSTER_EYES_USB_WAIT_MS
+#define MONSTER_EYES_USB_WAIT_MS 2000
+#endif
+
 // Smallest texture worth having. If the requested eye size does not leave this
 // much over, begin() shrinks the eye rather than rendering it flat.
 /** Below this the eye shrinks rather than render a flat texture. */
@@ -143,25 +153,8 @@ static inline void eyesReboot(void) { rp2040.reboot(); }
 /** @brief System clock. @return Hertz. */
 static inline uint32_t eyesCpuHz(void) { return F_CPU; }
 
-/**
- * @brief Is a button asking for USB drive mode?
- *
- * A pin of -1 uses BOOTSEL, which needs no extra hardware but halts XIP
- * briefly to sample the QSPI CS pin.
- *
- * @param pin GPIO to read, or -1 for BOOTSEL.
- * @return true if drive mode is requested.
- */
-static inline bool eyesSafeModeRequested(int pin) {
-  if (pin >= 0) {
-    pinMode(pin, INPUT_PULLUP);
-    delay(1);
-    return digitalRead(pin) == LOW;
-  }
-  return BOOTSEL;
-}
-
-/** Pin eyesSafeModeRequested() reads when the sketch has not said. */
+/** Kept so sketches written for the old button-triggered drive mode still
+ *  compile; no button is read any more. */
 #define EYES_SAFE_MODE_PIN_DEFAULT -1
 
 // ===========================================================================
@@ -208,20 +201,8 @@ static inline uint32_t eyesCpuHz(void) {
   return getCpuFrequencyMhz() * 1000000UL;
 }
 
-/**
- * @brief Is a button asking for USB drive mode?
- * @param pin GPIO to read; most ESP32 boards wire BOOT to GPIO 0.
- * @return true if drive mode is requested.
- */
-static inline bool eyesSafeModeRequested(int pin) {
-  if (pin < 0)
-    return false;
-  pinMode(pin, INPUT_PULLUP);
-  delay(1);
-  return digitalRead(pin) == LOW;
-}
-
-/** Pin eyesSafeModeRequested() reads when the sketch has not said. */
+/** Kept so sketches written for the old button-triggered drive mode still
+ *  compile; no button is read any more. */
 #define EYES_SAFE_MODE_PIN_DEFAULT 0
 
 // ===========================================================================

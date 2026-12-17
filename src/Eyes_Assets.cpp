@@ -1,10 +1,11 @@
 /**
  * @file Eyes_Assets.cpp
- * @brief Everything that touches the CIRCUITPY drive.
+ * @brief Everything that touches the EYES drive, including drive mode, where
+ *        it is offered over USB.
  *
  * Sections, in order:
  *   1. BMP loading  -- streaming, 1-bit eyelids and 24-bit textures
- *   2. Storage      -- FatFS mount and USB drive mode
+ *   2. Storage      -- FatFS mount, first-time format, and USB drive mode
  *   3. Config       -- config.eye JSON
  *   4. Media        -- ties files to the renderer, with solid-colour fallback
  *
@@ -26,6 +27,7 @@
 #define ARDUINOJSON_ENABLE_COMMENTS 1 ///< Allow // comments inside config.eye
 
 #include "Adafruit_Monster_Eyes.h"
+#include "Eyes_FatFormat.h"
 #include "SdFat_Adafruit_Fork.h"
 #include <Adafruit_SPIFlash.h>
 #include <Adafruit_TinyUSB.h>
@@ -57,19 +59,62 @@
 //   Adafruit_FlashTransport_RP2040_CPY   CircuitPython's layout
 //                                        (start 1 MB, size = total - 1 MB)
 //
-// CPY is the default: it gives the familiar pre-formatted CIRCUITPY drive and
-// matches how M4SK eye folders are laid out. With it, set Tools > Flash Size
-// to an "FS 0MB" option so the core does not also claim the end of flash and
-// overlap. Keep the sketch under 1 MB so it cannot collide with the start.
+// CPY is the default. CircuitPython is no longer needed to create the drive --
+// drive mode formats it -- but keeping the same region means a board that was
+// set up the old way keeps its files. With it, set Tools > Flash Size to an
+// "FS 0MB" option so the core does not also claim the end of flash and
+// overlap. Keep the sketch under 1 MB so it cannot collide with the start;
+// drive mode refuses to format if it would.
 #ifndef MONSTER_EYES_CIRCUITPY_PARTITION
 /** Use the CircuitPython flash layout rather than the core FS. */
 #define MONSTER_EYES_CIRCUITPY_PARTITION 1
 #endif
+// The transport keeps its default of pausing the other core during flash
+// writes. Writes only ever happen before the display starts -- formatting a
+// new drive, or in drive mode -- when that core is still in arduino-pico's
+// setup1() wait and pauses safely. Writing while PicoDVI ran proved
+// unrecoverable, which is why the two modes are kept apart (see STORAGE).
 #if MONSTER_EYES_CIRCUITPY_PARTITION
 static Adafruit_FlashTransport_RP2040_CPY flashTransport;
 #else
 static Adafruit_FlashTransport_RP2040 flashTransport;
 #endif
+
+#include <hardware/regs/addressmap.h> // XIP_BASE
+
+// End of the program image, from the linker script. Weak, so a core whose
+// linker script spells it differently builds anyway and simply skips the
+// check below rather than failing to link.
+extern uint8_t __flash_binary_end __attribute__((weak));
+#if !MONSTER_EYES_CIRCUITPY_PARTITION
+extern uint8_t _FS_start; // Start of the Tools > Flash Size filesystem
+#endif
+
+/**
+ * @brief Has the sketch grown into the flash region the drive lives in?
+ *
+ * The CircuitPython layout starts the drive at a fixed 1 MB, so a large
+ * enough sketch overlaps it. Reading is then merely confusing; FORMATTING
+ * would overwrite the running program.
+ *
+ * @param sketchKB Receives the sketch size in KB.
+ * @param driveKB  Receives the drive's start offset in KB.
+ * @return true if they overlap.
+ */
+static bool sketchOverlapsDrive(uint32_t *sketchKB, uint32_t *driveKB) {
+#if MONSTER_EYES_CIRCUITPY_PARTITION
+  const uint32_t driveStart =
+      XIP_BASE + Adafruit_FlashTransport_RP2040::CPY_START_ADDR;
+#else
+  const uint32_t driveStart = (uint32_t)(uintptr_t)&_FS_start;
+#endif
+  const uint32_t sketchEnd = (uint32_t)(uintptr_t)&__flash_binary_end;
+  *sketchKB = (sketchEnd > XIP_BASE) ? (sketchEnd - XIP_BASE + 1023) / 1024 : 0;
+  *driveKB = (driveStart - XIP_BASE) / 1024;
+  if (sketchEnd == 0) // Symbol absent: cannot tell, assume fine
+    return false;
+  return sketchEnd > driveStart;
+}
 
 #elif defined(ARDUINO_ARCH_ESP32)
 // The ESP32 keeps its filesystem in a FAT partition of the same flash as the
@@ -90,9 +135,18 @@ static Adafruit_FlashTransport_SPI flashTransport(EXTERNAL_FLASH_USE_CS,
 #error "No flash transport for this board -- add a branch to Eyes_Assets.cpp"
 #endif
 
+#if !defined(ARDUINO_ARCH_RP2040)
+/** @brief Only the RP2 shares its drive region with the program image. */
+static bool sketchOverlapsDrive(uint32_t *sketchKB, uint32_t *driveKB) {
+  *sketchKB = *driveKB = 0;
+  return false;
+}
+#endif
+
 static Adafruit_SPIFlash flash(&flashTransport); ///< Flash chip driver
 static FatVolume fatfs;        ///< FAT volume holding config.eye and bitmaps
 static bool fsMounted = false; ///< Is the volume currently readable?
+static bool flashUp = false;   ///< flash.begin() has succeeded
 
 // ===========================================================================
 //  1. BMP LOADING
@@ -359,13 +413,28 @@ public:
 // ===========================================================================
 //  2. STORAGE
 // ===========================================================================
+//
+// The board runs in one of two modes, chosen at boot and never mixed:
+//
+//   DRIVE MODE  Plugged into a computer: the EYES drive is offered over USB
+//               and the display is never started. Ejecting the drive
+//               restarts the board into eye mode, still plugged in.
+//   EYE MODE    Otherwise: the display runs and the flash is only ever READ.
+//
+// Earlier versions let the computer write while the display ran. Every flash
+// write stalls instruction fetch on RP2, and with PicoDVI's video on the other
+// core that proved unrecoverable however it was handled. Keeping the two apart
+// removes the problem instead of managing it: in eye mode nothing writes, in
+// drive mode the sketch never touches the flash, so nothing here needs a lock.
 
 #if EYES_HAS_DRIVE_MODE
 static Adafruit_USBD_MSC usb_msc;
-static volatile bool mscWritten = false;
-static volatile uint32_t lastWriteMillis = 0;
+static volatile uint32_t mscWrites = 0;       ///< Bumped on every host write
+static volatile uint32_t lastWriteMillis = 0; ///< millis() of the latest write
 
-// These three run in USB interrupt context. Keep them to block I/O only.
+// TinyUSB calls these from an interrupt on RP2 and from its own task on
+// ESP32. In drive mode the sketch never touches the flash itself, so they
+// have it to themselves. Block I/O only.
 static int32_t mscReadCb(uint32_t lba, void *buffer, uint32_t bufsize) {
   return flash.readBlocks(lba, (uint8_t *)buffer, bufsize / 512)
              ? (int32_t)bufsize
@@ -373,102 +442,431 @@ static int32_t mscReadCb(uint32_t lba, void *buffer, uint32_t bufsize) {
 }
 
 static int32_t mscWriteCb(uint32_t lba, uint8_t *buffer, uint32_t bufsize) {
-  mscWritten = true;
+  const bool ok = flash.writeBlocks(lba, buffer, bufsize / 512);
   lastWriteMillis = millis();
-  return flash.writeBlocks(lba, buffer, bufsize / 512) ? (int32_t)bufsize : -1;
+  mscWrites = mscWrites + 1;
+  return ok ? (int32_t)bufsize : -1;
 }
 
+// TinyUSB runs this after every write command, so the flash cache never holds
+// anything the computer has been told is written, and leaving drive mode
+// needs no flush of its own.
 static void mscFlushCb(void) {
   flash.syncBlocks();
-  fatfs.cacheClear();
   lastWriteMillis = millis();
 }
-#endif // EYES_HAS_DRIVE_MODE
 
-bool Adafruit_Monster_Eyes::storageBegin(void) {
-  if (!flash.begin()) {
-    EYES_ERR("Flash chip init failed.\n");
-    fsMounted = false;
-    return false;
-  }
-  EYES_DBG("Flash JEDEC ID 0x%06lX, %lu bytes\n",
-           (unsigned long)flash.getJEDECID(), (unsigned long)flash.size());
-
-  if (!fatfs.begin(&flash)) {
-    EYES_ERR("No FAT filesystem found on the flash partition.\n");
-    EYES_ERR("Either load CircuitPython once to create CIRCUITPY, or hold the "
-             "button at reset and let the host format the drive.\n");
-    fsMounted = false;
-    return false;
-  }
-  fsMounted = true;
-  return true;
-}
-
-void Adafruit_Monster_Eyes::storageEnd(void) { fsMounted = false; }
-
-bool Adafruit_Monster_Eyes::storageMounted(void) const { return fsMounted; }
-
-bool Adafruit_Monster_Eyes::driveModeRequested(void) {
-#if EYES_HAS_DRIVE_MODE
-  return eyesSafeModeRequested(_safeModePin);
-#else
-  // Still read the button, so someone holding it learns why nothing happened.
-  if (eyesSafeModeRequested(_safeModePin))
-    EYES_ERR("USB drive mode is not available in this build: it needs the "
-             "TinyUSB device stack (check Tools > USB Mode / USB Stack).\n");
-  return false;
-#endif
-}
-
-void Adafruit_Monster_Eyes::runDriveMode(void) {
-#if !EYES_HAS_DRIVE_MODE
-  EYES_ERR("runDriveMode(): no TinyUSB device stack in this build.\n");
-  return;
-#else
-  EYES_DBG("=== USB DRIVE MODE ===\n");
-  EYES_DBG("The display is intentionally off. Copy files, then eject.\n");
-
-  if (!flash.begin()) {
-    EYES_ERR("Flash chip init failed; cannot export a drive.\n");
-    for (;;)
-      delay(1000);
-  }
-  fsMounted = fatfs.begin(&flash);
-  if (!fsMounted)
-    EYES_ERR("Volume not mountable -- format it from the host.\n");
-
+/** @brief Offer the flash to the computer as a USB drive. */
+static void exportDrive(void) {
   usb_msc.setID("Adafruit", "Eye Assets", "1.0");
   usb_msc.setCapacity(flash.size() / 512, 512);
   usb_msc.setReadWriteCallback(mscReadCb, mscWriteCb, mscFlushCb);
   usb_msc.setUnitReady(true);
   usb_msc.begin();
 
-  // If already enumerated, additional class driver begin() e.g msc, hid, midi
-  // won't take effect until re-enumeration
+  // USB is normally up before setup() runs, and a class added after the
+  // computer has enumerated the board is not seen until it enumerates again.
   if (TinyUSBDevice.mounted()) {
     TinyUSBDevice.detach();
     delay(10);
     TinyUSBDevice.attach();
   }
+}
+#endif // EYES_HAS_DRIVE_MODE
 
-  EYES_DBG("Drive exported. Rebooting automatically once writes stop.\n");
+// ---------------------------------------------------------------------------
+//  First-time format
+// ---------------------------------------------------------------------------
+//
+// A new board's flash is blank, so there is no drive until something makes
+// one. That used to be CircuitPython; now the library does it, at boot and
+// before the display starts. The rule for WHEN is narrow: only if sector 0
+// has no boot signature -- erased flash, or bytes that were never a
+// filesystem. There is nothing on such flash to lose.
+//
+// A volume WITH a signature that will not mount is left alone and offered to
+// the computer as-is. It may still hold someone's files, and the computer is
+// better placed to repair it than we are to guess.
+
+/** Label given to a drive this library formats. */
+#ifndef MONSTER_EYES_DRIVE_LABEL
+#define MONSTER_EYES_DRIVE_LABEL "EYES"
+#endif
+
+/** @brief What the first sector of the drive says about it. */
+enum DriveState {
+  DRIVE_UNREADABLE, ///< The flash itself could not be read
+  DRIVE_BLANK,      ///< No boot signature: safe to format
+  DRIVE_DAMAGED,    ///< Has a signature but does not mount: leave it alone
+};
+
+/** @brief Classify a drive that failed to mount. @return Its state. */
+static DriveState unmountedDriveState(void) {
+  uint8_t sector0[512];
+  if (!flash.readBlocks(0, sector0, 1))
+    return DRIVE_UNREADABLE;
+  return eyesHasBootSignature(sector0) ? DRIVE_DAMAGED : DRIVE_BLANK;
+}
+
+#if EYES_HAS_DRIVE_MODE // Nothing formats without a USB drive to offer
+/** @brief Adapts the flash driver to the formatter's one-method interface. */
+struct FlashSectorWriter {
+  /**
+   * @brief Write one 512-byte sector through the flash cache.
+   * @param s Sector number within the drive.
+   * @param b Sector contents.
+   * @return true on success.
+   */
+  bool writeSector(uint32_t s, const uint8_t *b) {
+    // Cast: older SPIFlash releases take a non-const buffer.
+    return flash.writeBlocks(s, (uint8_t *)b, 1);
+  }
+};
+
+/** @brief Create an empty file, for the macOS markers below. */
+static void touch(const char *path) {
+  File32 f = fatfs.open(path, O_WRONLY | O_CREAT | O_TRUNC);
+  if (f)
+    f.close();
+}
+
+/**
+ * @brief Leave a note on a freshly made drive, so it explains itself, and
+ *        ask macOS not to fill it with indexing files.
+ *
+ * Written through SdFat, so it doubles as a check that what was just
+ * formatted is readable and writable by the same code that loads the eyes.
+ */
+static void writeStarterFiles(void) {
+  File32 f = fatfs.open("/README.txt", O_WRONLY | O_CREAT | O_TRUNC);
+  if (f) {
+    // CRLF so it reads properly in Notepad as well.
+    static const char text[] =
+        "This is the " MONSTER_EYES_DRIVE_LABEL
+        " drive for Adafruit Monster Eyes.\r\n\r\n"
+        "Copy config.eye here, along with the folders of textures and\r\n"
+        "eyelid bitmaps it refers to. Paths inside config.eye start from\r\n"
+        "the top of this drive, for example \"/hazel/iris.bmp\".\r\n\r\n"
+        "When the files have finished copying, EJECT this drive. The\r\n"
+        "board restarts and shows the eye, even while still plugged in.\r\n\r\n"
+        "To change the files later, unplug the board and plug it back in\r\n"
+        "(or press reset). Plugged into a computer, it always starts as\r\n"
+        "this drive; on a battery or wall adapter it shows the eye.\r\n";
+    f.write((const uint8_t *)text, sizeof(text) - 1);
+    f.close();
+  }
+  // The same three markers CircuitPython writes. Without them macOS starts
+  // Spotlight indexing and an event log on the drive.
+  touch("/.metadata_never_index");
+  touch("/.Trashes");
+  fatfs.mkdir("/.fseventsd");
+  touch("/.fseventsd/no_log");
+}
+
+/**
+ * @brief Create an empty EYES drive and mount it.
+ *
+ * Callers have already established that the drive is blank; this checks only
+ * what could make formatting itself unsafe. Runs at boot, before the display.
+ *
+ * @return true if the drive is now mounted.
+ */
+static bool formatDrive(void) {
+  uint32_t sketchKB, driveKB;
+  if (sketchOverlapsDrive(&sketchKB, &driveKB)) {
+    EYES_ERR("Not formatting: the sketch (%lu KB) runs into the drive, which "
+             "starts at %lu KB. Formatting would overwrite the program.\n",
+             (unsigned long)sketchKB, (unsigned long)driveKB);
+    return false;
+  }
+
+  const uint32_t sectors = flash.size() / 512;
+  EYES_DBG("No filesystem yet; creating the " MONSTER_EYES_DRIVE_LABEL
+           " drive (%lu KB)\n",
+           (unsigned long)(sectors / 2));
+
+  FlashSectorWriter dev;
+  uint8_t buf[512];
+  EyesFatLayout layout;
+  // The serial number only needs to differ between boards, so a host that
+  // has seen one EYES drive does not mistake the next for it.
+  const uint32_t serial = micros() ^ (flash.getJEDECID() << 8);
+  const bool ok = eyesFatFormat(dev, sectors, buf, MONSTER_EYES_DRIVE_LABEL,
+                                serial, &layout);
+  // Flush the flash cache whether or not it worked, so nothing half-written
+  // is left sitting in RAM.
+  flash.syncBlocks();
+  if (!ok) {
+    EYES_ERR("Formatting the drive failed.\n");
+    return false;
+  }
+  EYES_DBG("  FAT%u, %lu clusters of %u bytes\n", (unsigned)layout.fatType,
+           (unsigned long)layout.clusters,
+           (unsigned)layout.sectorsPerCluster * 512u);
+
+  if (!fatfs.begin(&flash)) {
+    EYES_ERR("Formatted, but the new drive will not mount.\n");
+    return false;
+  }
+  writeStarterFiles();
+  flash.syncBlocks();
+  return true;
+}
+#endif // EYES_HAS_DRIVE_MODE
+
+#if !EYES_HAS_DRIVE_MODE
+/** Printed wherever the advice would otherwise be "open the drive". */
+#define EYES_NO_STACK_HINT                                                     \
+  "This build has no USB drive: it needs the TinyUSB device stack. Choose "   \
+  "Tools > USB Stack > Adafruit TinyUSB (RP2040/RP2350), or Tools > USB "      \
+  "Mode > USB-OTG (TinyUSB) (ESP32-S2/S3).\n"
+#endif
+
+bool Adafruit_Monster_Eyes::storageBegin(void) {
+  if (!flash.begin()) {
+    EYES_ERR("Flash chip init failed.\n");
+#if defined(ARDUINO_ARCH_ESP32)
+    EYES_ERR("Check Tools > Partition Scheme includes a FAT partition.\n");
+#endif
+    flashUp = false;
+    fsMounted = false;
+    return false;
+  }
+  flashUp = true;
+  EYES_DBG("Flash JEDEC ID 0x%06lX, %lu bytes\n",
+           (unsigned long)flash.getJEDECID(), (unsigned long)flash.size());
+
+  uint32_t sketchKB, driveKB;
+  if (sketchOverlapsDrive(&sketchKB, &driveKB)) {
+    EYES_ERR("The sketch (%lu KB) runs into the eye drive, which starts at "
+             "%lu KB. Eye files there may be damaged.\n",
+             (unsigned long)sketchKB, (unsigned long)driveKB);
+  }
+
+  if (fatfs.begin(&flash)) {
+    fsMounted = true;
+    return true;
+  }
+  fsMounted = false;
+
+  const DriveState state = unmountedDriveState();
+#if EYES_HAS_DRIVE_MODE
+  if ((state == DRIVE_BLANK) && _driveModeEnabled) {
+    // A new board. Nothing on the flash to lose, and the display has not
+    // started yet, so make the drive now.
+    fsMounted = formatDrive();
+    return fsMounted;
+  }
+#endif
+  if (state == DRIVE_DAMAGED) {
+    EYES_ERR("The eye drive holds a filesystem this library cannot read. "
+             "Reformat it from your computer as FAT, named "
+             MONSTER_EYES_DRIVE_LABEL ".\n");
+  } else {
+    EYES_ERR("No " MONSTER_EYES_DRIVE_LABEL " drive on this board yet.\n");
+  }
+#if !EYES_HAS_DRIVE_MODE
+  EYES_ERR(EYES_NO_STACK_HINT);
+#endif
+  return false;
+}
+
+void Adafruit_Monster_Eyes::storageEnd(void) { fsMounted = false; }
+
+bool Adafruit_Monster_Eyes::storageMounted(void) const { return fsMounted; }
+
+// ---------------------------------------------------------------------------
+//  Choosing the mode
+// ---------------------------------------------------------------------------
+//
+// The USB cable decides. At power-up the board waits briefly to see whether a
+// COMPUTER answers on USB -- a battery or wall adapter never does:
+//
+//   computer   -> drive mode. Copy files, then eject the drive: the board
+//                 restarts and shows the eye, still plugged in.
+//   no answer  -> eye mode.
+//
+// No button is read, ever. Holding BOOT at reset starts the bootloader on
+// every chip here, and on a Pico even READING it stops PicoDVI's video.
+//
+// Eject restarts the board, and a note that survives the restart says "show
+// the eye this time" -- otherwise it would come straight back up as the
+// drive, since the computer is still there. The note is used once, so the
+// next reset or replug opens the drive again.
+
+#if defined(ARDUINO_ARCH_RP2040)
+#include <hardware/structs/watchdog.h>
+// Watchdog scratch registers survive the watchdog reboot that rp2040.reboot()
+// performs. The SDK uses 4-7 for its own reboot handling; 0 is free.
+#define RESTART_NOTE (watchdog_hw->scratch[0])
+#elif defined(ARDUINO_ARCH_ESP32)
+#include <esp_attr.h>
+RTC_NOINIT_ATTR static uint32_t restartNoteStore; ///< Survives esp_restart()
+#define RESTART_NOTE restartNoteStore
+#endif
+#define NOTE_SHOW_EYE 0x45594553UL ///< "EYES": skip the drive this once
+
+static int8_t showEyeNote = -1; ///< -1 not yet read, else 0 or 1
+
+/** @brief Was the last restart an eject, asking for the eye? Reads and
+ *  clears the note once. */
+static bool takeShowEyeNote(void) {
+  if (showEyeNote < 0) {
+    showEyeNote = (RESTART_NOTE == NOTE_SHOW_EYE) ? 1 : 0;
+    RESTART_NOTE = 0;
+  }
+  return showEyeNote == 1;
+}
+
+#if EYES_HAS_DRIVE_MODE
+static volatile bool ejected = false; ///< The computer ejected the drive
+
+// TinyUSB calls this for SCSI START STOP UNIT, which is what "Eject" sends
+// on Windows, macOS and Linux desktops. By then the computer has finished
+// writing; the restart itself happens on the main loop.
+static bool mscStartStopCb(uint8_t power_condition, bool start,
+                           bool load_eject) {
+  (void)power_condition;
+  if (load_eject && !start)
+    ejected = true;
+  return true;
+}
+
+/**
+ * @brief Is a computer on the other end of the USB cable?
+ *
+ * USB starts before setup(), so by the time this runs the computer has
+ * usually finished enumerating the board already. Otherwise wait, up to
+ * MONSTER_EYES_USB_WAIT_MS after power-up.
+ */
+static bool computerAttached(void) {
+  while (!TinyUSBDevice.mounted()) {
+    if (millis() >= MONSTER_EYES_USB_WAIT_MS)
+      return false;
+    delay(10);
+  }
+  return true;
+}
+#endif // EYES_HAS_DRIVE_MODE
+
+bool Adafruit_Monster_Eyes::driveModeRequested(void) {
+#if EYES_HAS_DRIVE_MODE
+  if (!_driveModeEnabled || !_storageEnabled)
+    return false;
+  if (takeShowEyeNote()) {
+    EYES_DBG("[usb] restarted after eject: showing the eye\n");
+    return false;
+  }
+  const uint32_t t0 = millis();
+  if (computerAttached()) {
+    EYES_DBG("[usb] computer answered at %lu ms: opening the "
+             MONSTER_EYES_DRIVE_LABEL " drive\n",
+             (unsigned long)millis());
+    return true;
+  }
+  EYES_DBG("[usb] no computer after %lu ms: showing the eye\n",
+           (unsigned long)(millis() - t0));
+  return false;
+#else
+  return false;
+#endif
+}
+
+void Adafruit_Monster_Eyes::runDriveMode(void) {
+#if !EYES_HAS_DRIVE_MODE
+  EYES_ERR(EYES_NO_STACK_HINT);
+  return;
+#else
+  // Failures here return rather than halt, so the eye still starts and
+  // begin() reports the problem the usual way.
+  if (!flashUp) {
+    if (!flash.begin()) {
+      EYES_ERR("Flash chip init failed; cannot offer the drive.\n");
+#if defined(ARDUINO_ARCH_ESP32)
+      EYES_ERR("Check Tools > Partition Scheme includes a FAT partition.\n");
+#endif
+      return;
+    }
+    flashUp = true;
+  }
+
+  // Never hand the computer a region that overlaps the program: offered an
+  // unreadable disk, it would suggest formatting it.
+  uint32_t sketchKB, driveKB;
+  if (sketchOverlapsDrive(&sketchKB, &driveKB)) {
+    EYES_ERR("Not offering the drive: the sketch (%lu KB) runs into it (it "
+             "starts at %lu KB).\n",
+             (unsigned long)sketchKB, (unsigned long)driveKB);
+    return;
+  }
+
+  if (!fsMounted)
+    fsMounted = fatfs.begin(&flash);
+  if (!fsMounted) {
+    switch (unmountedDriveState()) {
+    case DRIVE_BLANK:
+      fsMounted = formatDrive();
+      break;
+    case DRIVE_DAMAGED:
+      EYES_ERR("The drive holds a filesystem this library cannot read. "
+               "Offering it unchanged; reformat it from your computer as "
+               "FAT, named " MONSTER_EYES_DRIVE_LABEL ", if it will not "
+               "open.\n");
+      break;
+    default:
+      EYES_ERR("Could not read the flash.\n");
+      break;
+    }
+  }
+  const bool haveConfig = fsMounted && fatfs.exists(_configFile);
+
+  // From here the computer owns the drive; the sketch reads nothing more.
+  fsMounted = false;
+  usb_msc.setStartStopCallback(mscStartStopCb);
+  exportDrive();
+  EYES_DBG("[drive] offered; the display stays off until it is ejected\n");
 
 #ifdef LED_BUILTIN
   pinMode(LED_BUILTIN, OUTPUT);
 #endif
-  uint32_t lastBlink = 0;
-  bool ledState = false;
+  uint32_t lastBlink = 0, lastHint = 0, reportedWrites = 0;
+  bool ledState = false, hinted = false;
 
   for (;;) {
-    if (mscWritten && ((millis() - lastWriteMillis) > 2000)) {
-      EYES_DBG("Writes finished -- rebooting into eye mode.\n");
-      flash.syncBlocks();
-      delay(250);
+    const uint32_t now = millis();
+
+    // Repeated, because the serial monitor reconnects after the drive is
+    // added and would miss a single message.
+    if (!hinted || ((now - lastHint) >= 5000)) {
+      hinted = true;
+      lastHint = now;
+      EYES_DBG("\n=== " MONSTER_EYES_DRIVE_LABEL " DRIVE (display off) ===\n");
+      if (!haveConfig)
+        EYES_DBG("No %s on the drive yet.\n", _configFile);
+      EYES_DBG("Copy config.eye and the folder it uses to the top of the "
+               MONSTER_EYES_DRIVE_LABEL " drive, then EJECT the drive to "
+               "show the eye.\n");
+    }
+
+    // Report copying as it happens, once it has paused for a moment.
+    const uint32_t writes = mscWrites;
+    if ((writes != reportedWrites) && ((now - lastWriteMillis) > 500)) {
+      EYES_DBG("[drive] computer has written %lu blocks\n",
+               (unsigned long)writes);
+      reportedWrites = writes;
+    }
+
+    if (ejected) {
+      EYES_DBG("[drive] ejected: restarting to show the eye\n");
+      // Every write is already in flash (see mscFlushCb); this is only for
+      // the message to get out over USB serial first.
+      delay(200);
+      RESTART_NOTE = NOTE_SHOW_EYE;
       eyesReboot();
     }
-    const uint32_t now = millis();
-    const uint32_t period = mscWritten ? 120 : 600; // Fast blink after a write
+
+    // Slow blink waiting; fast blink while the computer is writing.
+    const uint32_t period = ((now - lastWriteMillis) < 1000) ? 100 : 600;
     if ((now - lastBlink) >= period) {
       lastBlink = now;
       ledState = !ledState;

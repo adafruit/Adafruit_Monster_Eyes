@@ -1,6 +1,6 @@
 // Adafruit Monster Eyes -- two ST7789 displays
 //
-// Eye appearance comes from config.eye and BMP files on the CIRCUITPY drive.
+// Eye appearance comes from config.eye and BMP files on the EYES drive.
 
 #include <Adafruit_Monster_Eyes.h>
 #if !defined(ARDUINO_ARCH_ESP32)

@@ -480,31 +480,40 @@ bool Adafruit_Monster_Eyes::calcMap(void) {
   }
 
   if (_settings.slitPupilRadius > 0) {
-    for (int y = 0; y < _mapRadius; y++) {
-      const float dy = (float)y + 0.5f, dy2 = dy * dy;
-      for (int x = 0; x < _mapRadius; x++) {
-        const float dx = (float)x + 0.5f;
-        const float d2 = dx * dx + dy2;
-        if (d2 > irisRadius2)
-          continue;
-        const float xp = (float)x + 0.5f;
-        for (int i = 126; i >= 0; i--) {
-          const float ratio = (float)i / 128.0f; // 0 open .. just under 1 slit
-          // A point between the top of the iris and the top of the slit pupil,
-          // and another between the right of the iris and the centre; find the
-          // circle through both.
-          const float y1 =
-              iRad - (iRad - (float)_settings.slitPupilRadius) * ratio;
-          const float x2 = iRad * (1.0f - ratio);
-          const float xc = (x2 * x2 - y1 * y1) / (2.0f * x2);
-          const float rx = x2 - xc;
-          const float px = xp - xc;
-          if ((px * px + dy2) <= (rx * rx)) {
-            _polarDist[y * _mapRadius + x] = (int8_t)(-1 - i);
-            break;
+    float *xc = (float *)malloc(127 * 2 * sizeof(float));
+    if (xc) {
+      float *rx2 = &xc[127];
+      const float slit = (float)_settings.slitPupilRadius;
+      for (int i = 0; i < 127; i++) {
+        const float ratio = (float)i / 128.0f;
+        const float y1 = iRad - (iRad - slit) * ratio;
+        const float x2 = iRad * (1.0f - ratio);
+        xc[i] = (x2 * x2 - y1 * y1) / (2.0f * x2);
+        const float rx = x2 - xc[i];
+        rx2[i] = rx * rx;
+      }
+      for (int y = 0; y < _mapRadius; y++) {
+        const float dy = (float)y + 0.5f, dy2 = dy * dy;
+        for (int x = 0; x < _mapRadius; x++) {
+          const float dx = (float)x + 0.5f;
+          if ((dx * dx + dy2) > irisRadius2)
+            continue;
+          float px = dx - xc[0];
+          if ((px * px + dy2) > rx2[0])
+            continue; // Outside even the open pupil: plain iris
+          int lo = 0, hi = 126; // Step lo is known to contain the pixel
+          while (lo < hi) {
+            const int mid = (lo + hi + 1) / 2;
+            px = dx - xc[mid];
+            if ((px * px + dy2) <= rx2[mid])
+              lo = mid;
+            else
+              hi = mid - 1;
           }
+          _polarDist[y * _mapRadius + x] = (int8_t)(-1 - lo);
         }
       }
+      free(xc);
     }
   }
   return true;
@@ -590,12 +599,6 @@ bool Adafruit_Monster_Eyes::begin(void) {
   EYES_DBG("fast RAM available for eye data: %u\n",
            (unsigned)eyesLargestFreeBlock());
 
-  // Drive mode is checked FIRST, before a DVI backend touches core1 and the
-  // PIOs: writing flash and driving a display cannot overlap.
-  if (_driveModeEnabled && driveModeRequested()) {
-    runDriveMode(); // Never returns; reboots on eject
-  }
-
   // STORAGE BEFORE THE DISPLAY, and this order is not negotiable on RP2.
   //
   // flash.begin() probes the chip's JEDEC ID, which means disabling XIP to
@@ -607,11 +610,21 @@ bool Adafruit_Monster_Eyes::begin(void) {
   _baseSettings = _settings;
 
   EYES_DBG("[1] storage\n");
+  bool haveConfig = false;
   if (_storageEnabled) {
     if (storageBegin())
-      loadConfig(_configFile);
+      haveConfig = loadConfig(_configFile);
   } else {
     EYES_DBG("  storage disabled; using built-in defaults\n");
+  }
+
+  if (_storageEnabled && _driveModeEnabled) {
+    if (driveModeRequested()) {
+      runDriveMode(); // Returns only if the drive cannot be offered
+    } else if (!haveConfig) {
+      EYES_DBG("No %s to show: plug into a computer to add one.\n",
+               _configFile);
+    }
   }
   finalizeSettings();
 
@@ -650,29 +663,56 @@ bool Adafruit_Monster_Eyes::begin(void) {
   const uint32_t t0 = millis();
   const bool wantTexture =
       (_settings.irisFile[0] != 0) || (_settings.scleraFile[0] != 0);
+  const uint32_t afterTables =
+      wantTexture ? (uint32_t)(MONSTER_EYES_HEAP_RESERVE +
+                               MONSTER_EYES_MIN_TEXTURE_BUDGET)
+                  : 0;
+
+  auto shrinkEye = [&]() {
+    const int from = _settings.displaySize;
+    _settings.displaySize -= 16;
+    _settings.eyeRadius = 0;
+    _settings.irisRadius = 0;
+    if (_settings.slitPupilRadius > 0)
+      _settings.slitPupilRadius =
+          (_settings.slitPupilRadius * _settings.displaySize + from / 2) /
+          from;
+    finalizeSettings();
+  };
+
   for (;;) {
+#if defined(ARDUINO_ARCH_RP2040)
+    if (_settings.displaySize > 96) {
+      const uint32_t mapR = (uint32_t)((float)_settings.eyeRadius *
+                                           (float)M_PI * _settings.coverage +
+                                       0.5f);
+      const uint32_t half = (uint32_t)(_settings.displaySize / 2);
+      const uint32_t need = mapR * mapR * 2 + half * half + 64;
+      const uint32_t avail = eyesLargestFreeBlock();
+      if ((need + afterTables) > avail) {
+        EYES_DBG("Eye size %d needs %lu bytes of tables, %lu free; trying "
+                 "%d\n",
+                 _settings.displaySize, (unsigned long)need,
+                 (unsigned long)avail, _settings.displaySize - 16);
+        shrinkEye();
+        continue;
+      }
+    }
+#endif
     if (!tablesInit()) {
       if (_settings.displaySize <= 96) {
         fail("cannot allocate eye tables even at minimum size");
         return false;
       }
-      _settings.displaySize -= 16;
-      _settings.eyeRadius = 0; // Re-derive proportionally
-      _settings.irisRadius = 0;
-      finalizeSettings();
+      shrinkEye();
       EYES_DBG("Not enough RAM for tables; retrying at eye size %d\n",
                _settings.displaySize);
       continue;
     }
     const uint32_t left = eyesLargestFreeBlock();
-    if (wantTexture && (_settings.displaySize > 96) &&
-        (left < (uint32_t)(MONSTER_EYES_HEAP_RESERVE +
-                           MONSTER_EYES_MIN_TEXTURE_BUDGET))) {
+    if (wantTexture && (_settings.displaySize > 96) && (left < afterTables)) {
       tablesFree();
-      _settings.displaySize -= 16;
-      _settings.eyeRadius = 0;
-      _settings.irisRadius = 0;
-      finalizeSettings();
+      shrinkEye();
       EYES_DBG("Only %u free after tables; retrying at eye size %d to leave "
                "room for a texture\n",
                (unsigned)left, _settings.displaySize);
