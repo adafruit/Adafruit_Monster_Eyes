@@ -5,6 +5,7 @@ var searchData=
   ['scleramirror',['scleraMirror',['../struct_eyes_settings.html#a9df7c16fa0e42b80dc0dc91e15e4b631',1,'EyesSettings::scleraMirror()'],['../struct_eyes_variant.html#a38108235a150d30a2d5e225a4093a74a',1,'EyesVariant::scleraMirror()']]],
   ['scleraspin',['scleraSpin',['../struct_eyes_settings.html#afed6a0ba2228d9b3c37b04e0272c0e11',1,'EyesSettings::scleraSpin()'],['../struct_eyes_variant.html#a3cb46da6d5f0614cf3a52240751410f6',1,'EyesVariant::scleraSpin()']]],
   ['sclerastartangle',['scleraStartAngle',['../struct_eyes_settings.html#a23a25ecf0b91150fe6117e58d3a353a3',1,'EyesSettings::scleraStartAngle()'],['../struct_eyes_variant.html#a85e3d8da8bb0b0b06487fb59e5fb1467',1,'EyesVariant::scleraStartAngle()']]],
+  ['sectorspercluster',['sectorsPerCluster',['../struct_eyes_fat_layout.html#a8a63842cb64bd428cf5d0c850623d6bb',1,'EyesFatLayout']]],
   ['seek',['seek',['../class_bmp_reader.html#af0d831afc49bd8333c8e51235ad1c92b',1,'BmpReader::seek()'],['../class_file_bmp_reader.html#a42d0d2a1b67ee460349c5af657d533c6',1,'FileBmpReader::seek()']]],
   ['selftest',['selfTest',['../class_eyes___display.html#a0c975039635f478230bb34f74a75428c',1,'Eyes_Display']]],
   ['send',['send',['../class_eyes___sync_primary.html#a07e7a6830ed4cdba7595981fc5c0e7e8',1,'Eyes_SyncPrimary']]],

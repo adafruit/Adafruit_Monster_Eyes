@@ -64,15 +64,17 @@ $(function() {
 <div class="header">
   <div class="summary">
 <a href="#nested-classes">Classes</a> &#124;
-<a href="#define-members">Macros</a>  </div>
+<a href="#define-members">Macros</a> &#124;
+<a href="#enum-members">Enumerations</a>  </div>
   <div class="headertitle">
 <div class="title">Eyes_Assets.cpp File Reference</div>  </div>
 </div><!--header-->
 <div class="contents">
 
-<p>Everything that touches the CIRCUITPY drive.  
+<p>Everything that touches the EYES drive, including drive mode, where it is offered over USB.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &quot;<a class="el" href="_adafruit___monster___eyes_8h_source.html">Adafruit_Monster_Eyes.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="_eyes___fat_format_8h_source.html">Eyes_FatFormat.h</a>&quot;</code><br />
 <code>#include &quot;SdFat_Adafruit_Fork.h&quot;</code><br />
 <code>#include &lt;Adafruit_SPIFlash.h&gt;</code><br />
 <code>#include &lt;Adafruit_TinyUSB.h&gt;</code><br />
@@ -109,19 +111,92 @@ Macros</h2></td></tr>
 #define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="_eyes___assets_8cpp.html#aee05913200f9262640a0f827bcc2aaa3">TEX_MAX_H</a>&#160;&#160;&#160;128</td></tr>
 <tr class="memdesc:aee05913200f9262640a0f827bcc2aaa3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Tallest texture the renderer can address. <br /></td></tr>
 <tr class="separator:aee05913200f9262640a0f827bcc2aaa3"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a15b050d69b1ad4977328f44fa2ff0ba1"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="_eyes___assets_8cpp.html#a15b050d69b1ad4977328f44fa2ff0ba1">MONSTER_EYES_DRIVE_LABEL</a>&#160;&#160;&#160;&quot;EYES&quot;</td></tr>
+<tr class="separator:a15b050d69b1ad4977328f44fa2ff0ba1"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:afed99cb39ebaaeb802fb4ffc05a12ded"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="_eyes___assets_8cpp.html#afed99cb39ebaaeb802fb4ffc05a12ded">EYES_NO_STACK_HINT</a></td></tr>
+<tr class="separator:afed99cb39ebaaeb802fb4ffc05a12ded"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a5a4d3ba76cfc43880d01197799107508"><td class="memItemLeft" align="right" valign="top"><a id="a5a4d3ba76cfc43880d01197799107508"></a>
+#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="_eyes___assets_8cpp.html#a5a4d3ba76cfc43880d01197799107508">NOTE_SHOW_EYE</a>&#160;&#160;&#160;0x45594553UL</td></tr>
+<tr class="memdesc:a5a4d3ba76cfc43880d01197799107508"><td class="mdescLeft">&#160;</td><td class="mdescRight">"EYES": skip the drive this once <br /></td></tr>
+<tr class="separator:a5a4d3ba76cfc43880d01197799107508"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="enum-members"></a>
+Enumerations</h2></td></tr>
+<tr class="memitem:aa729e20b136381c2c1fb680ec8c973de"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="_eyes___assets_8cpp.html#aa729e20b136381c2c1fb680ec8c973de">DriveState</a> { <a class="el" href="_eyes___assets_8cpp.html#aa729e20b136381c2c1fb680ec8c973dea878c4a06171e03e83d52e96293b71039">DRIVE_UNREADABLE</a>, 
+<a class="el" href="_eyes___assets_8cpp.html#aa729e20b136381c2c1fb680ec8c973dea2d00ddbe7ec01e7e44689b9cd9e1193e">DRIVE_BLANK</a>, 
+<a class="el" href="_eyes___assets_8cpp.html#aa729e20b136381c2c1fb680ec8c973deaa736c046bddd26e8011ebafd2aefc985">DRIVE_DAMAGED</a>
+ }<tr class="memdesc:aa729e20b136381c2c1fb680ec8c973de"><td class="mdescLeft">&#160;</td><td class="mdescRight">What the first sector of the drive says about it.  <a href="_eyes___assets_8cpp.html#aa729e20b136381c2c1fb680ec8c973de">More...</a><br /></td></tr>
+</td></tr>
+<tr class="separator:aa729e20b136381c2c1fb680ec8c973de"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Everything that touches the CIRCUITPY drive. </p>
+<div class="textblock"><p>Everything that touches the EYES drive, including drive mode, where it is offered over USB. </p>
 <p>Sections, in order:</p><ol type="1">
 <li>BMP loading &ndash; streaming, 1-bit eyelids and 24-bit textures</li>
-<li>Storage &ndash; FatFS mount and USB drive mode</li>
+<li>Storage &ndash; FatFS mount, first-time format, and USB drive mode</li>
 <li>Config &ndash; config.eye JSON</li>
 <li>Media &ndash; ties files to the renderer, with solid-colour fallback</li>
 </ol>
 <p>This is the ONLY translation unit that sees Adafruit_SPIFlash, SdFat, TinyUSB or ArduinoJson, which keeps those four libraries' headers away from the file holding the hot render loop. The flash, volume and MSC objects are file-static rather than class members for the same reason: the public header would otherwise need SdFat's types.</p>
 <p>Every asset is optional. A missing texture becomes a 1x1 solid colour, which the renderer samples correctly and which still yields a properly sized, dilating pupil; a missing eyelid leaves the sweep tables at their init values, which reads as no eyelid.</p>
 <dl class="section note"><dt>Note</dt><dd>Requires ArduinoJson 7.x (JsonDocument). On 6.x the declaration in loadConfig() becomes StaticJsonDocument&lt;2048&gt;. </dd></dl>
-</div></div><!-- contents -->
+</div><h2 class="groupheader">Macro Definition Documentation</h2>
+<a id="a15b050d69b1ad4977328f44fa2ff0ba1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a15b050d69b1ad4977328f44fa2ff0ba1">&#9670;&nbsp;</a></span>MONSTER_EYES_DRIVE_LABEL</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define MONSTER_EYES_DRIVE_LABEL&#160;&#160;&#160;&quot;EYES&quot;</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Label given to a drive this library formats. </p>
+
+</div>
+</div>
+<a id="afed99cb39ebaaeb802fb4ffc05a12ded"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afed99cb39ebaaeb802fb4ffc05a12ded">&#9670;&nbsp;</a></span>EYES_NO_STACK_HINT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define EYES_NO_STACK_HINT</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<b>Value:</b><div class="fragment"><div class="line"><span class="stringliteral">&quot;This build has no USB drive: it needs the TinyUSB device stack. Choose &quot;</span>    \</div><div class="line">  <span class="stringliteral">&quot;Tools &gt; USB Stack &gt; Adafruit TinyUSB (RP2040/RP2350), or Tools &gt; USB &quot;</span>      \</div><div class="line">  <span class="stringliteral">&quot;Mode &gt; USB-OTG (TinyUSB) (ESP32-S2/S3).\n&quot;</span></div></div><!-- fragment --><p>Printed wherever the advice would otherwise be "open the drive". </p>
+
+</div>
+</div>
+<h2 class="groupheader">Enumeration Type Documentation</h2>
+<a id="aa729e20b136381c2c1fb680ec8c973de"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa729e20b136381c2c1fb680ec8c973de">&#9670;&nbsp;</a></span>DriveState</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum <a class="el" href="_eyes___assets_8cpp.html#aa729e20b136381c2c1fb680ec8c973de">DriveState</a></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>What the first sector of the drive says about it. </p>
+<table class="fieldtable">
+<tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="aa729e20b136381c2c1fb680ec8c973dea878c4a06171e03e83d52e96293b71039"></a>DRIVE_UNREADABLE&#160;</td><td class="fielddoc"><p>The flash itself could not be read. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="aa729e20b136381c2c1fb680ec8c973dea2d00ddbe7ec01e7e44689b9cd9e1193e"></a>DRIVE_BLANK&#160;</td><td class="fielddoc"><p>No boot signature: safe to format. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="aa729e20b136381c2c1fb680ec8c973deaa736c046bddd26e8011ebafd2aefc985"></a>DRIVE_DAMAGED&#160;</td><td class="fielddoc"><p>Has a signature but does not mount: leave it alone. </p>
+</td></tr>
+</table>
+
+</div>
+</div>
+</div><!-- contents -->
 <!-- start footer part -->
 <hr class="footer"/><address class="footer"><small>
 Generated by &#160;<a href="http://www.doxygen.org/index.html">

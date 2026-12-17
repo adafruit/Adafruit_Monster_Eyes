@@ -5,7 +5,9 @@ var indexSectionsWithContent =
   2: "ae",
   3: "abcdefgiklmoprstuv~",
   4: "_bcdefghilmprstuw",
-  5: "adeimnt"
+  5: "d",
+  6: "d",
+  7: "adeimnt"
 };
 
 var indexSectionNames =
@@ -15,7 +17,9 @@ var indexSectionNames =
   2: "files",
   3: "functions",
   4: "variables",
-  5: "defines"
+  5: "enums",
+  6: "enumvalues",
+  7: "defines"
 };
 
 var indexSectionLabels =
@@ -25,6 +29,8 @@ var indexSectionLabels =
   2: "Files",
   3: "Functions",
   4: "Variables",
-  5: "Macros"
+  5: "Enumerations",
+  6: "Enumerator",
+  7: "Macros"
 };
 

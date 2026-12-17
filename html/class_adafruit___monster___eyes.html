@@ -239,7 +239,7 @@ void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="clas
 <tr class="memdesc:ad62ed0c34250079938e3d307779f89d0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether to mount the asset filesystem at all.  <a href="#ad62ed0c34250079938e3d307779f89d0">More...</a><br /></td></tr>
 <tr class="separator:ad62ed0c34250079938e3d307779f89d0"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a6434096d35805d5743e8c3d17a906ca2"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_adafruit___monster___eyes.html#a6434096d35805d5743e8c3d17a906ca2">setDriveModeEnabled</a> (bool on, int pin=EYES_SAFE_MODE_PIN_DEFAULT)</td></tr>
-<tr class="memdesc:a6434096d35805d5743e8c3d17a906ca2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether <a class="el" href="class_adafruit___monster___eyes.html#a1076d12436da52da5fbc21c7a5eaea07" title="Bring everything up: display, storage, config, tables, textures. ">begin()</a> offers the USB drive when the button is held.  <a href="#a6434096d35805d5743e8c3d17a906ca2">More...</a><br /></td></tr>
+<tr class="memdesc:a6434096d35805d5743e8c3d17a906ca2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the board opens the EYES drive when plugged into a computer.  <a href="#a6434096d35805d5743e8c3d17a906ca2">More...</a><br /></td></tr>
 <tr class="separator:a6434096d35805d5743e8c3d17a906ca2"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a9c95bc3e2061c1a15003aec3a095cc69"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_adafruit___monster___eyes.html#a9c95bc3e2061c1a15003aec3a095cc69">setSide</a> (bool right)</td></tr>
 <tr class="memdesc:a9c95bc3e2061c1a15003aec3a095cc69"><td class="mdescLeft">&#160;</td><td class="mdescRight">Which per-eye config block a single-eye build reads.  <a href="#a9c95bc3e2061c1a15003aec3a095cc69">More...</a><br /></td></tr>
@@ -248,10 +248,10 @@ void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="clas
 <tr class="memdesc:afec911e1d43111a8a2869701fda9110d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Which block a single-eye build reads.  <a href="#afec911e1d43111a8a2869701fda9110d">More...</a><br /></td></tr>
 <tr class="separator:afec911e1d43111a8a2869701fda9110d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a9dbdb91cf4c8f72f146283e340b0fb62"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_adafruit___monster___eyes.html#a9dbdb91cf4c8f72f146283e340b0fb62">driveModeRequested</a> (void)</td></tr>
-<tr class="memdesc:a9dbdb91cf4c8f72f146283e340b0fb62"><td class="mdescLeft">&#160;</td><td class="mdescRight">Is a button asking for USB drive mode?  <a href="#a9dbdb91cf4c8f72f146283e340b0fb62">More...</a><br /></td></tr>
+<tr class="memdesc:a9dbdb91cf4c8f72f146283e340b0fb62"><td class="mdescLeft">&#160;</td><td class="mdescRight">Should the board come up as the EYES drive?  <a href="#a9dbdb91cf4c8f72f146283e340b0fb62">More...</a><br /></td></tr>
 <tr class="separator:a9dbdb91cf4c8f72f146283e340b0fb62"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a0aef3aca89e153dfa6782f81f45e715f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_adafruit___monster___eyes.html#a0aef3aca89e153dfa6782f81f45e715f">runDriveMode</a> (void)</td></tr>
-<tr class="memdesc:a0aef3aca89e153dfa6782f81f45e715f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Export the flash over USB and never return.  <a href="#a0aef3aca89e153dfa6782f81f45e715f">More...</a><br /></td></tr>
+<tr class="memdesc:a0aef3aca89e153dfa6782f81f45e715f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Offer the flash over USB as the EYES drive, and never return.  <a href="#a0aef3aca89e153dfa6782f81f45e715f">More...</a><br /></td></tr>
 <tr class="separator:a0aef3aca89e153dfa6782f81f45e715f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:af6a5da4f28f9f0898a5b6bff9807193b"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_adafruit___monster___eyes.html#af6a5da4f28f9f0898a5b6bff9807193b">loadConfig</a> (const char *path=NULL)</td></tr>
 <tr class="memdesc:af6a5da4f28f9f0898a5b6bff9807193b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Re-read the configuration file.  <a href="#af6a5da4f28f9f0898a5b6bff9807193b">More...</a><br /></td></tr>
@@ -1898,11 +1898,11 @@ Startup</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Whether <a class="el" href="class_adafruit___monster___eyes.html#a1076d12436da52da5fbc21c7a5eaea07" title="Bring everything up: display, storage, config, tables, textures. ">begin()</a> offers the USB drive when the button is held. </p>
+<p>Whether the board opens the EYES drive when plugged into a computer. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">on</td><td>false to skip the check, or to sequence it yourself. </td></tr>
-    <tr><td class="paramname">pin</td><td>Button GPIO; -1 uses BOOTSEL on RP2. </td></tr>
+    <tr><td class="paramname">on</td><td>false for no drive: the eye always runs. </td></tr>
+    <tr><td class="paramname">pin</td><td>No longer used; kept so older sketches still compile. </td></tr>
   </table>
   </dd>
 </dl>
@@ -1988,9 +1988,9 @@ Startup</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Is a button asking for USB drive mode? </p>
-<p>Call before anything else in setup() if you want to sequence drive mode yourself; on RP2 it must happen before DVI claims core1 and the PIOs.</p>
-<dl class="section return"><dt>Returns</dt><dd>true if drive mode is requested. </dd></dl>
+<p>Should the board come up as the EYES drive? </p>
+<p>True when a computer answers on USB, unless the board has just restarted after an eject. May wait up to MONSTER_EYES_USB_WAIT_MS after power-up for the computer. <a class="el" href="class_adafruit___monster___eyes.html#a1076d12436da52da5fbc21c7a5eaea07" title="Bring everything up: display, storage, config, tables, textures. ">begin()</a> checks this itself; call it only to sequence drive mode yourself, and then before the display starts.</p>
+<dl class="section return"><dt>Returns</dt><dd>true to run <a class="el" href="class_adafruit___monster___eyes.html#a0aef3aca89e153dfa6782f81f45e715f" title="Offer the flash over USB as the EYES drive, and never return. ">runDriveMode()</a>. </dd></dl>
 
 </div>
 </div>
@@ -2010,8 +2010,9 @@ Startup</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Export the flash over USB and never return. </p>
-<p>Reboots once host writes go quiet. The display is deliberately left off: writing flash and driving a display cannot overlap. </p>
+<p>Offer the flash over USB as the EYES drive, and never return. </p>
+<p>The display is deliberately left off. Formats a new board's blank flash first; a drive that already exists is never reformatted, even one that will not mount. Ejecting the drive restarts the board into eye mode.</p>
+<p>Returns only if the drive cannot be offered at all (no flash, or on RP2 a sketch large enough to overlap it); the problem is logged and the sketch carries on to show the eye. </p>
 
 </div>
 </div>

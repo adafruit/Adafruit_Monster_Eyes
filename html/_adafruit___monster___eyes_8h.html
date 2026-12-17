@@ -131,7 +131,7 @@ void loop() { eyes.animate(); }
 <p>Three layers, each beating the one above:</p><ol type="1">
 <li>built-in defaults, applied by the constructor</li>
 <li>setters called BEFORE begin()</li>
-<li>config.eye on the CIRCUITPY drive, read by begin()</li>
+<li>config.eye on the EYES drive, read by begin()</li>
 </ol>
 <p>So drag-and-drop stays authoritative: whatever is on the drive wins over what the sketch compiled in. Setters called AFTER begin() are live and win over everything &ndash; that is where sensor code belongs. </p>
 </div><h2 class="groupheader">Macro Definition Documentation</h2>
