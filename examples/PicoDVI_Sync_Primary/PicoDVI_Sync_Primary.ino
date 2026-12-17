@@ -27,11 +27,6 @@ void setup() {
   Serial.begin(115200);
   eyes.setVerbose(Serial);
 
-  if (eyes.driveModeRequested()) {
-    eyes.runDriveMode();
-  }
-  eyes.setDriveModeEnabled(false);
-
   if (!eyes.begin()) {
     Serial.print("Monster Eyes failed: ");
     Serial.println(eyes.errorString());

@@ -22,7 +22,7 @@
 #define BUTTON_PIN 21 // boot button on qt py rp2040
 
 // update for config.eye files on your board
-// should be in the base directory of CIRCUITPY
+// should be in the base directory of the EYES drive
 const char *eyeFiles[] = {
     "/fish.eye",
     "/hazel.eye",

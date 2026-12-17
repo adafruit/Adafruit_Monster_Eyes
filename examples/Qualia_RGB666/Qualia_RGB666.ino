@@ -1,6 +1,6 @@
 // Adafruit Monster Eyes -- one eye on an Adafruit Qualia ESP32-S3.
 //
-// Eye appearance comes from config.eye and BMP files on the CIRCUITPY drive.
+// Eye appearance comes from config.eye and BMP files on the EYES drive.
 
 #include <Adafruit_Monster_Eyes.h>
 #include <Arduino_GFX_Library.h>

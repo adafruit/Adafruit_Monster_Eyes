@@ -29,7 +29,7 @@
  * Three layers, each beating the one above:
  *   1. built-in defaults, applied by the constructor
  *   2. setters called BEFORE begin()
- *   3. config.eye on the CIRCUITPY drive, read by begin()
+ *   3. config.eye on the EYES drive, read by begin()
  *
  * So drag-and-drop stays authoritative: whatever is on the drive wins over
  * what the sketch compiled in. Setters called AFTER begin() are live and win
@@ -524,9 +524,10 @@ public:
   void setStorageEnabled(bool on) { _storageEnabled = on; }
 
   /**
-   * @brief Whether begin() offers the USB drive when the button is held.
-   * @param on  false to skip the check, or to sequence it yourself.
-   * @param pin Button GPIO; -1 uses BOOTSEL on RP2.
+   * @brief Whether the board opens the EYES drive when plugged into a
+   *        computer.
+   * @param on  false for no drive: the eye always runs.
+   * @param pin No longer used; kept so older sketches still compile.
    */
   void setDriveModeEnabled(bool on, int pin = EYES_SAFE_MODE_PIN_DEFAULT) {
     _driveModeEnabled = on;
@@ -546,20 +547,27 @@ public:
   bool side(void) const { return _sideRight; }
 
   /**
-   * @brief Is a button asking for USB drive mode?
+   * @brief Should the board come up as the EYES drive?
    *
-   * Call before anything else in setup() if you want to sequence drive mode
-   * yourself; on RP2 it must happen before DVI claims core1 and the PIOs.
+   * True when a computer answers on USB, unless the board has just restarted
+   * after an eject. May wait up to MONSTER_EYES_USB_WAIT_MS after power-up
+   * for the computer. begin() checks this itself; call it only to sequence
+   * drive mode yourself, and then before the display starts.
    *
-   * @return true if drive mode is requested.
+   * @return true to run runDriveMode().
    */
   bool driveModeRequested(void);
 
   /**
-   * @brief Export the flash over USB and never return.
+   * @brief Offer the flash over USB as the EYES drive, and never return.
    *
-   * Reboots once host writes go quiet. The display is deliberately left off:
-   * writing flash and driving a display cannot overlap.
+   * The display is deliberately left off. Formats a new board's blank flash
+   * first; a drive that already exists is never reformatted, even one that
+   * will not mount. Ejecting the drive restarts the board into eye mode.
+   *
+   * Returns only if the drive cannot be offered at all (no flash, or on RP2
+   * a sketch large enough to overlap it); the problem is logged and the
+   * sketch carries on to show the eye.
    */
   void runDriveMode(void);
 
@@ -801,13 +809,14 @@ private:
   const char *_configFile; ///< Path to the JSON configuration
   bool _storageEnabled;    ///< Mount the asset filesystem
   bool _storageKeep;       ///< Stay mounted after begin(), for loadEye()
-  bool _driveModeEnabled;  ///< Offer the USB drive from begin()
-  int _safeModePin;        ///< Button GPIO, or -1 for BOOTSEL
-  bool _sideRight;         ///< Single-eye build reads the "right" block
-  bool _sideSet;           ///< setSide() was called, so toe in a single eye
-  uint32_t _frameMicros;   ///< micros() at the start of this frame
-  bool _selfTest;          ///< Run the panel self-test in begin()
-  bool _profile;           ///< Time transfers
+  bool _driveModeEnabled;  ///< Open the EYES drive when on a computer
+  int _safeModePin;        ///< Unused; kept for setDriveModeEnabled()
+
+  bool _sideRight;       ///< Single-eye build reads the "right" block
+  bool _sideSet;         ///< setSide() was called, so toe in a single eye
+  uint32_t _frameMicros; ///< micros() at the start of this frame
+  bool _selfTest;        ///< Run the panel self-test in begin()
+  bool _profile;         ///< Time transfers
 
   // Profiling
   uint32_t _frames;         ///< Frames since the last frameRate()

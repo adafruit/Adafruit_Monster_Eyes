@@ -1,6 +1,6 @@
 // Adafruit Monster Eyes -- one eye over PicoDVI
 //
-// Eye appearance comes from config.eye and BMP files on the CIRCUITPY drive.
+// Eye appearance comes from config.eye and BMP files on the EYES drive.
 
 #include <Adafruit_Monster_Eyes.h>
 #include <PicoDVI.h>
@@ -20,11 +20,6 @@ Adafruit_Monster_Eyes eyes(&dvi, 1);
 void setup() {
   Serial.begin(115200);
   // eyes.setVerbose(Serial); // debug
-
-  if (eyes.driveModeRequested()) {
-    eyes.runDriveMode();
-  }
-  eyes.setDriveModeEnabled(false);
 
   if (!eyes.begin()) {
     Serial.print("Monster Eyes failed: ");
