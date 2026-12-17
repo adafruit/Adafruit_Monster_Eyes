@@ -682,8 +682,9 @@ bool Adafruit_Monster_Eyes::begin(void) {
   for (;;) {
 #if defined(ARDUINO_ARCH_RP2040)
     if (_settings.displaySize > 96) {
-      const uint32_t mapR = (uint32_t)(
-          (float)_settings.eyeRadius * (float)M_PI * _settings.coverage + 0.5f);
+      const uint32_t mapR = (uint32_t)((float)_settings.eyeRadius *
+                                           (float)M_PI * _settings.coverage +
+                                       0.5f);
       const uint32_t half = (uint32_t)(_settings.displaySize / 2);
       const uint32_t need = mapR * mapR * 2 + half * half + 64;
       const uint32_t avail = eyesLargestFreeBlock();

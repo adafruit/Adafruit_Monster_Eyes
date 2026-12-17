@@ -32,8 +32,8 @@ struct EyesFatLayout {
 };
 
 /** Fixed parts of the layout. */
-#define EYES_FAT_RESERVED 1 ///< Just the boot sector
-#define EYES_FAT_COPIES 2 ///< Two FATs, as every host expects
+#define EYES_FAT_RESERVED 1       ///< Just the boot sector
+#define EYES_FAT_COPIES 2         ///< Two FATs, as every host expects
 #define EYES_FAT_ROOT_ENTRIES 512 ///< Root directory entries
 #define EYES_FAT_ROOT_SECTORS (EYES_FAT_ROOT_ENTRIES * 32 / 512)
 
