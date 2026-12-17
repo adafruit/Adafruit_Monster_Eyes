@@ -2,7 +2,12 @@
 
 Arduino library to show moving, blinking eyes on various displays. Ported from the [M4_Eyes for the MONSTER M4SK by Phil B. for Adafruit Industries](https://github.com/adafruit/Adafruit_Learning_System_Guides/tree/main/M4_Eyes)
 
-Upload the sketch to your board. You'll see an EYES drive appear on your computer. Drag and drop your chosen [EYES artwork](https://github.com/adafruit/Adafruit_Learning_System_Guides/tree/main/M4_Eyes/eyes) to the EYES drive. Then, eject the EYES drive from your computer. This unmounts the drive and allows the sketch to start running. You should see the eyes blink to life. If you need to access the EYES drive again, click reset on your board and it will remount.
+## Steps for uploading graphics
+
+1. Upload the sketch to your board and keep your board plugged into your computer via USB. You'll see an EYES drive appear on your computer. The sketch creates this small FAT filesystem into a region of flash during setup.
+2. Drag and drop your chosen [EYES artwork](https://github.com/adafruit/Adafruit_Learning_System_Guides/tree/main/M4_Eyes/eyes) to the EYES drive.
+3. Then, eject the EYES drive from your computer. This unmounts the drive and allows the sketch to start running.
+4. You should see the eyes blink to life. If you need to access the EYES drive again, click reset on your board and it will remount.
 
 ## MCU and Display Support with Expected Performance
 
